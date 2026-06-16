@@ -3,7 +3,7 @@
 
 <h1>DealVault</h1>
 
-<p><strong>Escrow Infrastructure for Open Source Bounties, Freelance Contracts, and Global Payments on Stellar.</strong></p>
+<p><strong>Escrow Infrastructure for thn Open Source Bounties, Freelance Contracts, and Global Payments on Stellar.</strong></p>
 
 <p>Lock funds before work begins. Release payments automatically through Soroban smart contracts.</p>
 
