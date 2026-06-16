@@ -271,9 +271,7 @@ const userSchema = new mongoose.Schema(
 );
 
 // ─── Indexes ──────────────────────────────────────────────────────────────────
-
-userSchema.index({ email: 1 }, { unique: true });
-userSchema.index({ walletAddress: 1 });
+// Note: email and walletAddress indexes are already created by 'unique: true' on fields
 userSchema.index({ role: 1 });
 userSchema.index({ accountStatus: 1 });
 userSchema.index({ 'kyc.status': 1 });
