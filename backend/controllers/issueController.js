@@ -76,7 +76,7 @@ exports.getIssue = async (req, res, next) => {
       githubRepoFullName: repoFullName,
       githubIssueNumber: Number(issueNumber),
     })
-      .select('applicantGithubUsername applicationLetter status createdAt')
+      .select('applicantGithubUsername applicationLetter status createdAt applicantUserId')
       .sort({ createdAt: -1 })
       .lean()
       .exec();
@@ -90,6 +90,42 @@ exports.getIssue = async (req, res, next) => {
       },
     });
   } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * GET /api/issues/by-id/:id
+ * Get a single issue by its Mongo _id, with its applications (public).
+ */
+exports.getIssueById = async (req, res, next) => {
+  try {
+    const issue = await Issue.findById(req.params.id).lean().exec();
+    if (!issue) {
+      return next(new AppError('Issue not found on the DealVault platform.', 404));
+    }
+
+    const applications = await Application.find({
+      githubRepoFullName: issue.githubRepoFullName,
+      githubIssueNumber: issue.githubIssueNumber,
+    })
+      .select('applicantGithubUsername applicationLetter status createdAt applicantUserId')
+      .sort({ createdAt: -1 })
+      .lean()
+      .exec();
+
+    res.status(200).json({
+      success: true,
+      data: {
+        issue,
+        applications,
+        applicationCount: applications.length,
+      },
+    });
+  } catch (err) {
+    if (err.name === 'CastError') {
+      return next(new AppError('Issue not found on the DealVault platform.', 404));
+    }
     next(err);
   }
 };

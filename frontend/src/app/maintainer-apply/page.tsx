@@ -102,8 +102,14 @@ function StepIndicator({ current }: { current: Step }) {
 
 // ─── Main page ────────────────────────────────────────────────────────────────
 
+const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api';
+
+// Campaign track is not launched yet — flip to true when it's officially introduced
+// to re-enable the campaign-context fields on this form.
+const SHOW_CAMPAIGN = false;
+
 export default function MaintainerApplyPage() {
-  const { user, isLoading } = useAuth();
+  const { user, isLoading, token } = useAuth();
   const router = useRouter();
 
   // ── State ──────────────────────────────────────────────────────────────────
@@ -124,6 +130,9 @@ export default function MaintainerApplyPage() {
   const [contactEmail, setContactEmail] = useState('');
   const [websiteUrl, setWebsiteUrl] = useState('');
   const [campaignNotes, setCampaignNotes] = useState('');
+
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   const fetchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -209,9 +218,48 @@ export default function MaintainerApplyPage() {
     projectStage.length > 0 &&
     techStack.length > 0;
 
-  const handleSubmit = () => {
-    setStep(2);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  const handleSubmit = async () => {
+    if (submitting) return;
+    setSubmitError('');
+    setSubmitting(true);
+
+    const repoFullName = repoInfo?.name || parseRepoPath(repoInput) || '';
+
+    try {
+      const res = await fetch(`${API_BASE}/repo-submissions`, {
+        method: 'POST',
+        credentials: 'include', // send httpOnly jwt cookie
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        },
+        body: JSON.stringify({
+          repoFullName,
+          projectName,
+          description,
+          category,
+          projectStage,
+          techStack,
+          fundingType,
+          escrowBudget,
+          contactEmail,
+          websiteUrl,
+          notes: campaignNotes,
+        }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data?.message || 'Submission failed. Please try again.');
+      }
+
+      setStep(2);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      setSubmitError(err instanceof Error ? err.message : 'Submission failed. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   if (isLoading || !user) {
@@ -569,12 +617,12 @@ export default function MaintainerApplyPage() {
                 </div>
               </div>
 
-              {/* ── Campaign & contact card ── */}
+              {/* ── Contact card ── */}
               <div className="bg-[#121216]/70 border border-white/10 backdrop-blur-md rounded-2xl overflow-hidden mb-8 shadow-xl">
                 <div className="px-7 py-6 border-b border-white/5">
-                  <h2 className="text-lg font-bold text-white">Campaign Context</h2>
+                  <h2 className="text-lg font-bold text-white">Contact Details</h2>
                   <p className="text-sm text-gray-400 mt-1">
-                    Optional information to help our team understand your campaign timeline and reach.
+                    How our review team can reach you about this repository.
                   </p>
                 </div>
 
@@ -606,18 +654,20 @@ export default function MaintainerApplyPage() {
                     </div>
                   </div>
 
-                  <div>
-                    <label className="block text-xs font-bold tracking-widest text-gray-400 uppercase mb-2">
-                      Additional Notes <span className="font-normal normal-case text-gray-500">(optional)</span>
-                    </label>
-                    <textarea
-                      placeholder="Any additional context for our review team — campaign goals, target contributor profile, timeline expectations, etc."
-                      value={campaignNotes}
-                      onChange={(e) => setCampaignNotes(e.target.value)}
-                      rows={4}
-                      className="w-full px-4 py-3 border border-white/10 bg-[#17161c]/50 rounded-xl text-sm text-white outline-none focus:border-white/30 transition-colors placeholder:text-gray-600 resize-none"
-                    />
-                  </div>
+                  {SHOW_CAMPAIGN && (
+                    <div>
+                      <label className="block text-xs font-bold tracking-widest text-gray-400 uppercase mb-2">
+                        Campaign Notes <span className="font-normal normal-case text-gray-500">(optional)</span>
+                      </label>
+                      <textarea
+                        placeholder="Any additional context for our review team — campaign goals, target contributor profile, timeline expectations, etc."
+                        value={campaignNotes}
+                        onChange={(e) => setCampaignNotes(e.target.value)}
+                        rows={4}
+                        className="w-full px-4 py-3 border border-white/10 bg-[#17161c]/50 rounded-xl text-sm text-white outline-none focus:border-white/30 transition-colors placeholder:text-gray-600 resize-none"
+                      />
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -632,15 +682,32 @@ export default function MaintainerApplyPage() {
                 </div>
               )}
 
+              {/* Submit error */}
+              {submitError && (
+                <div className="flex items-start gap-3 px-5 py-4 rounded-xl border border-red-500/20 bg-red-950/20 mb-6">
+                  <XCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
+                  <p className="text-sm text-red-300">{submitError}</p>
+                </div>
+              )}
+
               {/* Submit CTA */}
               <button
                 onClick={handleSubmit}
-                disabled={!step1Valid}
+                disabled={!step1Valid || submitting}
                 className="w-full flex items-center justify-center gap-3 py-4 bg-white text-black text-sm font-bold rounded-xl hover:bg-gray-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                <Github className="w-4 h-4" />
-                Submit Maintainer Application
-                <ChevronRight className="w-4 h-4" />
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Submitting...
+                  </>
+                ) : (
+                  <>
+                    <Github className="w-4 h-4" />
+                    Submit Maintainer Application
+                    <ChevronRight className="w-4 h-4" />
+                  </>
+                )}
               </button>
               <p className="text-xs text-center text-gray-500 mt-3">
                 By submitting, you confirm that you are the authorised maintainer of this repository.

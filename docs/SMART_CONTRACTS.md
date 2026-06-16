@@ -12,8 +12,25 @@ contract lives in `contracts/escrow/src/lib.rs`.
 
 ## Contract Address
 ```
-Testnet: <deploy and update here>
+Testnet: CBVQACXFIUK5TMUY3JY7JSECQX7AI7DRGOIMVQPWJ2CGK2SZ2RPLXFFL
 Mainnet: not deployed (out of MVP scope)
+```
+
+**Deployed on Stellar Testnet** (Test SDF Network ; September 2015):
+- Contract: https://stellar.expert/explorer/testnet/contract/CBVQACXFIUK5TMUY3JY7JSECQX7AI7DRGOIMVQPWJ2CGK2SZ2RPLXFFL
+- Deploy tx: https://stellar.expert/explorer/testnet/tx/8588c95ba61cedbcc7c53e07a586f4051eac497b6e2fe990da3c2a276e70c0bd
+- Wasm hash: `86443d518939efa2258ec35a80bfc44404594e51a0d3491c3a15e8536244508c`
+- Deployer: `GBISFL4VJPSDKLRYQEZ27SOYNQAJKWNA5RGAH2IKAVABXQ5BI6KLNLT6`
+
+### Build & deploy (reproducible)
+```bash
+cd contracts/escrow
+stellar contract build
+stellar keys generate dealvault-deployer --network testnet --fund
+stellar contract deploy \
+  --wasm target/wasm32v1-none/release/escrow.wasm \
+  --source dealvault-deployer \
+  --network testnet
 ```
 
 ---

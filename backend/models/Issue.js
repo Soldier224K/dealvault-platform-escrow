@@ -77,6 +77,30 @@ const issueSchema = new mongoose.Schema(
       enum: ['USD', 'INR', 'USDC'],
       default: 'USD',
     },
+
+    // ── Track / source ────────────────────────────────────────────────────────
+    // Which funding track this issue belongs to. 'free' = open-source/network
+    // (no reward), 'self-funded' = maintainer-funded (Stellar escrow, later),
+    // 'campaign' = platform-funded category pricing (later).
+    fundingType: {
+      type: String,
+      enum: ['free', 'self-funded', 'campaign'],
+      default: 'free',
+    },
+
+    priority: {
+      type: String,
+      enum: ['high', 'medium', 'low'],
+      default: null,
+    },
+
+    // The maintainer repo submission this issue was published from (null for
+    // issues created directly by the GitHub webhook bot).
+    repoSubmission: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'RepoSubmission',
+      default: null,
+    },
   },
   {
     timestamps: true,

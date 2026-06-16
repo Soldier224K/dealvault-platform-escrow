@@ -30,4 +30,7 @@ router.patch(
   applicationController.rejectApplication
 );
 
+// Withdraw your own application (applicant only)
+router.delete('/:id', protect, applicationController.withdrawApplication);
+
 module.exports = router;

@@ -15,6 +15,7 @@ const {
   applicationConfirmedMessage,
   applicationRejectedMessage,
 } = require('../services/botMessages');
+const { sendMail, applicationSubmittedEmail } = require('../services/email');
 
 // ── Authorization helper ──────────────────────────────────────────────────────
 
@@ -121,6 +122,19 @@ exports.submitApplication = async (req, res, next) => {
     } catch (githubErr) {
       // Don't fail the application if the GitHub comment fails
       console.error('⚠️  Failed to post application comment on GitHub:', githubErr.message);
+    }
+
+    // ── Send the applicant a confirmation email (best-effort) ─────────────
+    if (req.user.email) {
+      const mail = applicationSubmittedEmail({
+        name: req.user.name,
+        issueTitle: issue.title,
+        repoFullName: githubRepoFullName,
+        issueUrl: issue.githubIssueUrl,
+      });
+      sendMail({ to: req.user.email, ...mail }).catch((e) =>
+        console.error('⚠️  Failed to send application email:', e.message)
+      );
     }
 
     res.status(201).json({
@@ -373,6 +387,45 @@ exports.rejectApplication = async (req, res, next) => {
       data: { application },
     });
   } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * DELETE /api/applications/:id
+ * Withdraw (delete) your own application. Only the applicant (or an admin) may
+ * withdraw, and only while it is still pending.
+ */
+exports.withdrawApplication = async (req, res, next) => {
+  try {
+    const application = await Application.findById(req.params.id);
+
+    if (!application) {
+      return next(new AppError('Application not found.', 404));
+    }
+
+    const isOwner =
+      application.applicantUserId &&
+      String(application.applicantUserId) === String(req.user._id);
+
+    if (!isOwner && req.user.role !== 'admin') {
+      return next(new AppError('You can only withdraw your own application.', 403));
+    }
+
+    if (application.status === 'confirmed') {
+      return next(new AppError('A confirmed application cannot be withdrawn.', 400));
+    }
+
+    await application.deleteOne();
+
+    res.status(200).json({
+      success: true,
+      message: 'Application withdrawn.',
+    });
+  } catch (err) {
+    if (err.name === 'CastError') {
+      return next(new AppError('Application not found.', 404));
+    }
     next(err);
   }
 };
