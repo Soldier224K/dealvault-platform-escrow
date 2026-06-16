@@ -25,52 +25,32 @@ function sign(method, path, body, timestamp) {
  * @returns {Promise<string>} The signed SDK access token
  */
 async function createAccessToken(userId, levelName) {
-  const https = require('https');
-
   const path = `/resources/accessTokens?userId=${encodeURIComponent(userId)}&levelName=${encodeURIComponent(levelName)}&ttlInSecs=600`;
   const method = 'POST';
   const ts = Math.floor(Date.now() / 1000).toString();
 
-  // Sign: ts → method → path (no body for this endpoint)
+  // Sumsub takes the params in the query string; we also send them in the JSON
+  // body so the request is self-describing, and sign over ts → method → path → body.
+  const body = JSON.stringify({ userId, levelName, ttlInSecs: 600 });
+
   const hmac = crypto.createHmac('sha256', process.env.SUMSUB_SECRET_KEY);
   hmac.update(ts);
   hmac.update(method);
   hmac.update(path);
+  hmac.update(body);
   const sig = hmac.digest('hex');
 
-  const options = {
-    hostname: 'api.sumsub.com',
-    path,
-    method,
+  const res = await axios.post(`${SUMSUB_BASE}${path}`, body, {
     headers: {
       'Content-Type':     'application/json',
       'Accept':           'application/json',
       'X-App-Token':      process.env.SUMSUB_APP_TOKEN,
       'X-App-Access-Sig': sig,
       'X-App-Access-Ts':  ts,
-      'Content-Length':   0,
     },
-  };
-
-  return new Promise((resolve, reject) => {
-    const req = https.request(options, (res) => {
-      let data = '';
-      res.on('data', chunk => { data += chunk; });
-      res.on('end', () => {
-        if (res.statusCode === 200) {
-          try {
-            resolve(JSON.parse(data).token);
-          } catch (e) {
-            reject(new Error('Failed to parse Sumsub response'));
-          }
-        } else {
-          reject(new Error(`Sumsub API error ${res.statusCode}: ${data}`));
-        }
-      });
-    });
-    req.on('error', reject);
-    req.end();
   });
+
+  return res.data.token;
 }
 
 /**
