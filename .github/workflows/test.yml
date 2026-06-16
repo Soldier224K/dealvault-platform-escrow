@@ -38,7 +38,10 @@ jobs:
           cache-dependency-path: backend/package-lock.json
 
       - name: Install backend dependencies
-        run: npm ci
+        # npm install (not ci) tolerates cross-platform optional-dep drift in the
+        # lockfile — a transitive dev-dep (@unrs/resolver wasm fallback) pulls
+        # @emnapi only on Linux, which a macOS-generated lock can't fully capture.
+        run: npm install --no-audit --no-fund
         working-directory: backend
 
       - name: Run unit & integration tests
