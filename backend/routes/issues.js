@@ -8,6 +8,9 @@ const { protect, restrictTo } = require('../middleware/auth');
 // List all platform issues (public)
 router.get('/', issueController.getIssues);
 
+// Get a single issue by Mongo _id, with applications (public)
+router.get('/by-id/:id', issueController.getIssueById);
+
 // Get a single issue with applications (public)
 router.get('/:repoOwner/:repoName/:issueNumber', issueController.getIssue);
 

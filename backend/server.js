@@ -160,6 +160,7 @@ app.use('/api/kyc', require('./routes/kyc'));
 app.use('/api/webhooks', require('./routes/webhooks'));
 app.use('/api/applications', require('./routes/applications'));
 app.use('/api/issues', require('./routes/issues'));
+app.use('/api/repo-submissions', require('./routes/repoSubmissions'));
 
 // ─── Unmatched Routes ─────────────────────────────────────────────────────────
 

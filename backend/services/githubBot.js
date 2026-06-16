@@ -11,6 +11,7 @@
  */
 
 const crypto = require('crypto');
+const axios = require('axios');
 
 // ── Lazy-loaded Octokit ───────────────────────────────────────────────────────
 
@@ -140,6 +141,58 @@ async function getIssueDetails(repoFullName, issueNumber) {
 }
 
 /**
+ * List the OPEN issues of a public GitHub repository.
+ *
+ * Uses the public REST API (unauthenticated) so a repo can be onboarded for
+ * testing without the GitHub App being installed. Pull requests are filtered out
+ * (GitHub's issues endpoint returns PRs too — they carry a `pull_request` field).
+ * An optional GITHUB_TOKEN is sent if present to raise the rate limit.
+ *
+ * @param {string} repoFullName – e.g. "owner/repo"
+ * @param {number} [maxPages=3] – pages of 100 to fetch (caps import size)
+ * @returns {Promise<Array<{number:number,title:string,body:string,html_url:string,labels:string[]}>>}
+ */
+async function listRepoIssues(repoFullName, maxPages = 3) {
+  const [owner, repo] = repoFullName.split('/');
+  if (!owner || !repo) {
+    throw new Error(`Invalid repository name: "${repoFullName}". Expected "owner/repo".`);
+  }
+
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    'User-Agent': 'DealVault-Bot',
+  };
+  if (process.env.GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  }
+
+  const collected = [];
+  for (let page = 1; page <= maxPages; page += 1) {
+    const { data } = await axios.get(
+      `https://api.github.com/repos/${owner}/${repo}/issues`,
+      { headers, params: { state: 'open', per_page: 100, page } }
+    );
+
+    if (!Array.isArray(data) || data.length === 0) break;
+
+    for (const issue of data) {
+      if (issue.pull_request) continue; // skip PRs
+      collected.push({
+        number: issue.number,
+        title: issue.title || `Issue #${issue.number}`,
+        body: issue.body || '',
+        html_url: issue.html_url,
+        labels: (issue.labels || []).map((l) => (typeof l === 'string' ? l : l.name)).filter(Boolean),
+      });
+    }
+
+    if (data.length < 100) break; // last page
+  }
+
+  return collected;
+}
+
+/**
  * Verify a GitHub webhook signature.
  * @param {Buffer|string} payload – Raw request body
  * @param {string} signature – The X-Hub-Signature-256 header value
@@ -193,6 +246,7 @@ module.exports = {
   postIssueComment,
   assignIssue,
   getIssueDetails,
+  listRepoIssues,
   verifyWebhookSignature,
   assertWebhookSecretConfigured,
   resetOctokit,
