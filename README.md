@@ -1,5 +1,5 @@
 <div align="center">
-<img width="2103" height="748" alt="Dlogo" src="https://github.com/user-attachments/assets/305aed40-06d5-4166-8346-6d0a815240aa" />
+<img width="2103" height="748" alt="ChatGPT Image Jun 27, 2026, 05_55_57 PM" src="https://github.com/user-attachments/assets/27fbefdb-4ae2-4cfe-8941-15f16331806b" />
 
 <h1>DealVault</h1>
 
