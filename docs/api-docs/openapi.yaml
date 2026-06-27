@@ -1,0 +1,93 @@
+openapi: "3.0.3"
+info:
+  title: DealVault Platform API
+  version: "1.0.0"
+  description: |
+    The DealVault Platform REST API. Provides endpoints for authentication,
+    user management, repository management, issue bounties, campaigns,
+    escrow payments, disputes, notifications, and more.
+  contact:
+    name: DealVault Team
+    url: https://dealvault.io
+
+servers:
+  - url: https://api.dealvault.io/api/v1
+    description: Production
+  - url: http://localhost:3001/api/v1
+    description: Local development
+
+tags:
+  - name: Auth
+    description: Authentication and session management
+  - name: Users
+    description: User profile and wallet management
+  - name: Repositories
+    description: GitHub repository submissions
+  - name: Issues
+    description: Bounty issues
+  - name: Applications
+    description: Contributor applications to issues
+  - name: Campaigns
+    description: Funding campaign management
+  - name: Disputes
+    description: Dispute filing and resolution
+  - name: Notifications
+    description: In-app notifications
+  - name: Transactions
+    description: Blockchain transaction history
+  - name: Leaderboard
+    description: Contributor rankings
+
+# TODO: Add full path definitions for each endpoint
+paths:
+  /health:
+    get:
+      summary: Health check
+      tags: []
+      responses:
+        "200":
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+                  db:
+                    type: string
+                    example: ok
+                  redis:
+                    type: string
+                    example: ok
+                  stellar:
+                    type: string
+                    example: ok
+
+  /auth/github:
+    get:
+      summary: Initiate GitHub OAuth login
+      tags: [Auth]
+      responses:
+        "302":
+          description: Redirects to GitHub OAuth
+
+  /users/me:
+    get:
+      summary: Get authenticated user profile
+      tags: [Users]
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: User profile
+        "401":
+          description: Unauthorized
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
