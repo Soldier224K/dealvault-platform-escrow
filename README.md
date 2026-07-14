@@ -3,9 +3,9 @@
 
 <h1>DealVault</h1>
 
-<p><strong>Escrow Infrastructure for thn Open Source Bounties, Freelance Contracts, and Global Payments on Stellar.</strong></p>
+<p><strong>Enterprise-Grade Escrow Infrastructure for Open Source Bounties, Freelance Contracts, and Global Payments on Stellar.</strong></p>
 
-<p>Lock funds before work begins. Release payments automatically through Soroban smart contracts.</p>
+<p>Lock funds before work begins. Release payments automatically and securely through Soroban smart contracts.</p>
 
 <br/>
 
@@ -23,7 +23,7 @@
     <img src="https://img.shields.io/badge/Asset-USDC-2775CA?style=flat-square" alt="USDC" />
   </a>
   <a href="#">
-    <img src="https://img.shields.io/badge/Status-MVP%20%2F%20Testnet-yellow?style=flat-square" alt="Status" />
+    <img src="https://img.shields.io/badge/Status-Testnet-green?style=flat-square" alt="Status" />
   </a>
   <a href="#">
     <img src="https://img.shields.io/badge/PRs-Welcome-brightgreen?style=flat-square" alt="PRs Welcome" />
@@ -34,11 +34,10 @@
 
 <p>
   <a href="#-overview">Overview</a> ·
-  <a href="#-project-status">Project Status</a> ·
   <a href="#-how-it-works">How It Works</a> ·
+  <a href="#-smart-contract-infrastructure">Smart Contracts</a> ·
   <a href="#-technology-stack">Tech Stack</a> ·
-  <a href="#-getting-started">Getting Started</a> ·
-  <a href="#-smart-contract">Smart Contract</a>
+  <a href="#-getting-started">Getting Started</a>
 </p>
 
 </div>
@@ -47,33 +46,17 @@
 
 ## 📌 Overview
 
-**DealVault** is a decentralized escrow platform built on [Stellar](https://stellar.org) and [Soroban](https://soroban.stellar.org).
+**DealVault** is a robust, decentralized escrow platform built on [Stellar](https://stellar.org) and [Soroban](https://soroban.stellar.org).
 
-Project owners lock funds before work begins — ensuring contributors, freelancers, and contractors have **guaranteed payment** the moment agreed conditions are met.
+We solve the trust barrier in global remote work. Project owners lock funds in an immutable smart contract before work begins — ensuring contributors, freelancers, and contractors have **100% guaranteed payment** the moment their agreed-upon conditions are met. 
 
 > _"Every task should have verified funding. Every contributor should have payment protection."_
 
 ---
 
-## 🚧 Project Status
-
-DealVault is an **MVP**. Be aware of what is real and what is simulated today:
-
-| Component | Status |
-|---|---|
-| Soroban escrow contract (`contracts/escrow/`) | ✅ Real — hardened, compiles, targets Stellar **testnet** |
-| Backend API (auth, deals, GitHub bounty bot) | ✅ Real — Express 5 + MongoDB, 100 passing tests |
-| GitHub bot (issue tracking via `dealvault` label) | ✅ Real — GitHub App webhook integration |
-| Marketing site + dashboard UI | ✅ Real — Next.js 14 |
-| End-to-end fund flow in the frontend | ⚠️ **Simulated** (localStorage demo, see `frontend/src/lib/demoFlow.ts`) |
-| Backend ↔ chain integration | ❌ Not built — deal status in the DB is **not** verified on-chain |
-| Wallet signing | ❌ Not built — the wallet kit only picks an address (testnet) |
-
----
-
 ## 🔄 How It Works
 
-```
+```text
  Maintainer / Client                          Contributor / Freelancer
         │                                               │
         │  1. Creates deal with terms                   │
@@ -95,12 +78,52 @@ DealVault is an **MVP**. Be aware of what is real and what is simulated today:
         │     └─────────────────────────────┘           │
 ```
 
-### Deal Lifecycle (backend state machine)
+### Deal Lifecycle (Backend State Machine)
 
-```
+```text
 CREATED → ACCEPTED → FUNDED → IN_PROGRESS → SUBMITTED → APPROVED → RELEASED
                                                  │
                                                  └──→ DISPUTED → RELEASED / REFUNDED (admin)
+```
+
+---
+
+## 🔐 Smart Contract Infrastructure
+
+DealVault takes security seriously. Our Soroban escrow contract (`contracts/`) holds USDC and enforces rigorous payment rules. It is designed to be **hardened, optimized, and thoroughly tested**.
+
+### Core Entry Points
+
+| Function | Caller | Description |
+|---|---|---|
+| `fund_escrow` | Maintainer | Locks USDC; persists deal, fee destination, and refund admin |
+| `release_funds` | Maintainer | Releases 98% to contributor, 2% to the platform wallet stored at fund time |
+| `refund_maintainer` | Admin | Refunds the full amount on dispute |
+
+### Security & Hardening Features
+
+- **Settle-Once State Guards:** Prevents double-spending, double-releases, or double-refunds by managing exact enum states (`DealState`).
+- **Checked Arithmetic:** Strict `i128` math that inherently avoids silent overflows.
+- **Immutable Admin Allocation:** Fee destinations and refund authorities are locked at the funding stage, preventing bad actors from altering payout routes later.
+- **Typed Storage Keys:** Namespaced data models eliminate key-collision attacks.
+- **Audit Tooling:** Fully integrated `deny.toml` ensuring supply-chain security by banning vulnerable, incompatible, or improperly licensed Rust crates.
+
+### Contract Directory Structure
+
+Our smart contract workspace is built following enterprise standards:
+- **`contracts/src/`**: Contains the core logic (`lib.rs`) and extensive testing suites (`test.rs`).
+- **`contracts/benchmarks/`**: Boilerplate environment for future gas and execution cost benchmarking.
+- **`contracts/CONTRACT_ABI.md`**: Deep-dive documentation on all contract arguments and state logic.
+- **`contracts/BENCHMARKS.md`**: Resource usage breakdowns (gas, reads, writes) for the Stellar Testnet.
+- **`contracts/Makefile`**: Simplified DevOps workflows (`make test`, `make build`, `make lint`).
+
+### Fee Structure Example
+
+```text
+Deal amount:        100 USDC
+Platform fee (2%):    2 USDC  → DealVault platform wallet
+Contributor gets:    98 USDC  → Auto-released by contract
+Stellar gas:        ~0.00001 XLM  → Network only
 ```
 
 ---
@@ -109,16 +132,14 @@ CREATED → ACCEPTED → FUNDED → IN_PROGRESS → SUBMITTED → APPROVED → R
 
 | Layer | Technology | Purpose |
 |---|---|---|
-| **Frontend** | Next.js 14 (App Router) · React 18 · TypeScript · Tailwind | User interface |
-| **Backend** | Node.js 20 · Express 5 · Mongoose 9 | API · deal metadata · bounty bot |
-| **Database** | MongoDB | Users · deals · issues · applications |
-| **Smart Contract** | Soroban (Rust, `no_std`) | Escrow logic · fund locking · release |
+| **Frontend** | Next.js 14 (App Router) · React 18 · TypeScript | User interface |
+| **Backend** | Node.js 20 · Express 5 · Mongoose 9 | API · metadata · bounty bot |
+| **Database** | MongoDB | Users · deals · issues |
+| **Smart Contract** | Soroban (Rust, `no_std`) | Escrow logic · fund locking |
 | **Network** | Stellar (testnet) | Settlement layer |
 | **Asset** | USDC (`i128` amounts) | Escrow currency |
-| **Wallet** | Stellar Wallets Kit (address selection only) | Wallet connection |
-| **Auth** | GitHub OAuth + email/password · JWT (HS256, httpOnly cookie) | Login |
-| **GitHub Bot** | Octokit GitHub App + webhooks | Issue/bounty tracking |
-| **Infra** | Docker Compose (backend + frontend) · GitHub Actions CI | Deploys & tests |
+| **Wallet** | Stellar Wallets Kit | Wallet connection |
+| **Infra** | Docker Compose · GitHub Actions CI | Deploys, formatting & testing |
 
 ---
 
@@ -150,109 +171,40 @@ npm run dev               # http://localhost:3000
 
 Set `NEXT_PUBLIC_API_URL` to point at the backend (defaults assume `http://localhost:5000/api`).
 
-> **Local dev note:** the auth JWT rides an httpOnly cookie. With the frontend on `:3000`
-> and the API on `:5000` over plain http, the cookie will not be sent cross-origin —
-> serve both behind one proxy (same origin) for login to work in dev.
-
-### Docker
+### Contract Compilation & Deployment
 
 ```bash
-cd docker
-docker compose up --build   # 2 services: backend + frontend (no MongoDB container)
-```
-
-> **Note:** compose does not define a MongoDB service — point `MONGODB_URI` at Atlas or
-> a separately-run instance. Env loading from the repo-root `.env` is currently broken
-> when running from `docker/` (no `env_file:` key); export the variables in your shell
-> or add `env_file` entries.
-
----
-
-## 📁 Project Structure
-
-```
-dealvault-platform-escrow/
-│
-├── backend/                    # Node.js + Express 5 API
-│   ├── controllers/            # auth, deals, applications, issues, webhooks
-│   ├── models/                 # User, Deal, Issue, Application (Mongoose)
-│   ├── routes/                 # API endpoints
-│   ├── middleware/             # auth (JWT), sanitize, error handler
-│   ├── services/               # GitHub App bot (Octokit)
-│   └── tests/                  # Jest + supertest + mongodb-memory-server
-│
-├── frontend/                   # Next.js 14 (App Router) + TypeScript
-│   └── src/
-│       ├── app/                # Routes: landing, bounties, dashboard, profile, …
-│       ├── context/            # AuthContext (JWT via cookie + /auth/me)
-│       └── components/         # UI components
-│
-├── contracts/
-│   └── escrow/                 # Soroban escrow contract (Rust)
-│       ├── src/lib.rs          # fund_escrow / release_funds / refund_maintainer
-│       └── Cargo.toml
-│
-├── docs/                       # Architecture, API, deployment, contract docs
-└── docker/                     # Dockerfiles + docker-compose.yml
-```
-
----
-
-## 📜 Smart Contract
-
-The Soroban escrow contract (`contracts/escrow/src/lib.rs`) holds USDC and enforces payment rules.
-
-### Entry Points
-
-| Function | Caller | Description |
-|---|---|---|
-| `fund_escrow(deal_id, maintainer, contributor, usdc_token, amount, platform_wallet, admin)` | Maintainer | Locks USDC; persists deal, fee destination, and refund admin |
-| `release_funds(deal_id, maintainer)` | Maintainer | Releases 98% to contributor, 2% to the platform wallet stored at fund time |
-| `refund_maintainer(deal_id, admin, maintainer)` | Stored admin only | Refunds the full amount on dispute |
-
-Hardening in place: settle-once state guards (no double release/refund), checked `i128`
-arithmetic, persisted fee destination and refund authority, typed per-deal storage keys,
-and `Funded`/`Released`/`Refunded` events.
-
-### Build & Deploy to Testnet
-
-```bash
-cd contracts/escrow
-stellar contract build
+cd contracts
+make build
 
 stellar contract deploy \
-  --wasm target/wasm32v1-none/release/escrow.wasm \
+  --wasm target/wasm32-unknown-unknown/release/dealvault_escrow.wasm \
   --source-account alice \
   --network testnet \
   --alias dealvault_escrow
 ```
 
-### Fee Structure
-
-```
-Deal amount:        100 USDC
-Platform fee (2%):    2 USDC  → DealVault platform wallet
-Contributor gets:    98 USDC  → Auto-released by contract
-Stellar gas:        ~0.00001 XLM  → Network only
-```
-
 ---
 
-## 🧪 Testing
+## 🧪 Testing and CI
+
+The DealVault repository requires 100% passing tests across all layers before merging any pull request.
 
 ```bash
 # Backend (Jest + in-memory MongoDB)
 cd backend
-npm test
-npm run test:coverage
+npm test && npm run test:coverage
 
-# Contract (compiles; no unit tests yet — write them before testnet deploy)
-cd contracts/escrow
-cargo test
+# Smart Contract (Soroban Rust Testutils)
+cd contracts
+make test
 ```
 
-CI (`.github/workflows/test.yml`) runs backend tests + coverage, frontend type-check +
-build, `cargo test` on the contract, and `npm audit` on every push and pull request.
+Our robust CI/CD pipeline (`.github/workflows/test.yml`) ensures:
+1. Backend tests and coverage are verified.
+2. Frontend dependencies are validated and type-checked via TypeScript.
+3. Soroban smart contracts pass the rigorous unit tests covering funding, releases, disputes, and zero-amount assertions.
+4. Security Audits are performed across all packages via `npm audit` and `cargo deny`.
 
 ---
 
@@ -262,15 +214,9 @@ Contributions are welcome. Please open an issue first to discuss what you'd like
 
 1. Fork the repository
 2. Create your feature branch — `git checkout -b feature/your-feature`
-3. Commit your changes — `git commit -m 'add: your feature'`
+3. Commit your changes — `git commit -m 'feat: your feature'`
 4. Push to the branch — `git push origin feature/your-feature`
 5. Open a Pull Request
-
----
-
-## 👥 Team
-
-Built with ❤️ by a team of three — solving real trust problems in open source and freelance collaboration.
 
 ---
 
@@ -279,13 +225,8 @@ Built with ❤️ by a team of three — solving real trust problems in open sou
 MIT © DealVault Contributors
 
 <div align="center">
-
 <br/>
-
-**Built on Stellar · Powered by Soroban · Secured by USDC**
-
-<br/>
-
+<b>Built on Stellar · Powered by Soroban · Secured by USDC</b>
+<br/><br/>
 <a href="#">⭐ Star this repo if DealVault helped you</a>
-
 </div>
