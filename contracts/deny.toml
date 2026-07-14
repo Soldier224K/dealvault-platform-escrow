@@ -1,0 +1,12 @@
+[advisories]
+ignore = []
+
+[licenses]
+unlicensed = "allow"
+allow = [
+    "MIT",
+    "Apache-2.0",
+]
+
+[bans]
+multiple-versions = "warn"
