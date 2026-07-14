@@ -76,7 +76,7 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
 
       - name: Install frontend dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund
         working-directory: frontend
 
       - name: Type check
@@ -101,11 +101,11 @@ jobs:
       - name: Cache cargo registry and build artifacts
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: contracts/escrow
+          workspaces: contracts
 
       - name: Run contract tests
         run: cargo test
-        working-directory: contracts/escrow
+        working-directory: contracts
 
   # ── Security Audit ─────────────────────────────────────────────────────────────
   security:

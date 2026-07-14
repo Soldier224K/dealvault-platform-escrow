@@ -1,0 +1,129 @@
+   Compiling quote v1.0.45
+   Compiling typenum v1.20.1
+   Compiling zmij v1.0.21
+   Compiling memchr v2.8.1
+   Compiling subtle v2.6.1
+   Compiling zerocopy v0.8.50
+   Compiling num-bigint v0.4.6
+   Compiling arrayvec v0.7.6
+   Compiling smallvec v1.15.1
+   Compiling ff v0.13.1
+   Compiling spin v0.9.8
+   Compiling group v0.13.0
+   Compiling soroban-wasmi v0.31.1-soroban.20.0.1
+   Compiling generic-array v0.14.9
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.6
+   Compiling digest v0.10.7
+   Compiling sha2 v0.10.9
+   Compiling syn v2.0.117
+   Compiling serde_json v1.0.150
+   Compiling darling_core v0.23.0
+   Compiling darling_core v0.20.11
+   Compiling prettyplease v0.2.37
+   Compiling macro-string v0.1.4
+   Compiling serde_derive v1.0.228
+   Compiling zeroize_derive v1.4.3
+   Compiling cfg_eval v0.1.2
+   Compiling enum-ordinalize-derive v4.3.2
+   Compiling ark-serialize-derive v0.5.0
+   Compiling ark-ff-macros v0.5.0
+   Compiling ppv-lite86 v0.2.21
+   Compiling ark-ff-asm v0.5.0
+   Compiling ahash v0.8.12
+   Compiling rand_chacha v0.3.1
+   Compiling derive_arbitrary v1.3.2
+   Compiling enum-ordinalize v4.3.2
+   Compiling zeroize v1.8.2
+   Compiling num-derive v0.4.2
+   Compiling rand v0.8.6
+   Compiling thiserror-impl v1.0.69
+   Compiling soroban-builtin-sdk-macros v26.1.3
+   Compiling arbitrary v1.3.2
+   Compiling bytes-lit v0.0.5
+   Compiling ark-std v0.5.0
+   Compiling educe v0.6.0
+   Compiling visibility v0.1.1
+   Compiling darling_macro v0.23.0
+   Compiling darling_macro v0.20.11
+   Compiling thiserror v1.0.69
+   Compiling darling v0.20.11
+   Compiling darling v0.23.0
+   Compiling serde v1.0.228
+   Compiling der v0.7.10
+   Compiling crypto-bigint v0.5.5
+   Compiling sec1 v0.7.3
+   Compiling ark-serialize v0.5.0
+   Compiling signature v2.2.0
+   Compiling hmac v0.12.1
+   Compiling ed25519 v2.2.3
+   Compiling rfc6979 v0.4.0
+   Compiling curve25519-dalek v4.1.3
+   Compiling sha3 v0.10.9
+   Compiling elliptic-curve v0.13.8
+   Compiling ed25519-dalek v2.2.0
+   Compiling ecdsa v0.16.9
+   Compiling primeorder v0.13.6
+   Compiling k256 v0.13.4
+   Compiling p256 v0.13.2
+   Compiling serde_with_macros v3.20.0
+   Compiling crate-git-revision v0.0.6
+   Compiling schemars v0.8.22
+   Compiling hex v0.4.3
+   Compiling stellar-strkey v0.0.13
+   Compiling stellar-xdr v26.0.1
+   Compiling soroban-env-common v26.1.3
+   Compiling stellar-strkey v0.0.16
+   Compiling soroban-sdk v26.0.1
+   Compiling ark-ff v0.5.0
+   Compiling serde_with v3.20.0
+   Compiling ark-poly v0.5.0
+   Compiling ark-ec v0.5.0
+   Compiling ark-bn254 v0.5.0
+   Compiling ark-bls12-381 v0.5.0
+   Compiling soroban-spec v26.0.1
+   Compiling soroban-spec-rust v26.0.1
+   Compiling soroban-env-macros v26.1.3
+   Compiling soroban-sdk-macros v26.0.1
+   Compiling soroban-env-host v26.1.3
+   Compiling soroban-ledger-snapshot v26.1.0
+   Compiling dealvault-escrow v1.0.0 (/Users/amankoli/Library/Mobile Documents/com~apple~CloudDocs/dealvault-platform-escrow/contracts)
+warning: unused imports: `DataKey` and `DealState`
+ --> src/test.rs:3:51
+  |
+3 | use crate::{EscrowContract, EscrowContractClient, DealState, DataKey};
+  |                                                   ^^^^^^^^^  ^^^^^^^
+  |
+  = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused imports: `Events` and `IntoVal`
+ --> src/test.rs:4:45
+  |
+4 | use soroban_sdk::{testutils::{Address as _, Events}, Address, Env, Symbol, IntoVal, token};
+  |                                             ^^^^^^                         ^^^^^^^
+
+warning: use of deprecated method `soroban_sdk::Env::register_contract`: use `register`
+  --> src/test.rs:10:27
+   |
+10 |     let contract_id = env.register_contract(None, EscrowContract);
+   |                           ^^^^^^^^^^^^^^^^^
+   |
+   = note: `#[warn(deprecated)]` on by default
+
+warning: `dealvault-escrow` (lib test) generated 3 warnings (run `cargo fix --lib -p dealvault-escrow --tests` to apply 2 suggestions)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 43.16s
+     Running unittests src/lib.rs (target/debug/deps/dealvault_escrow-8d0e8115b3ab1130)
+
+running 3 tests
+test test::test_fund_zero_amount - should panic ... ok
+test test::test_fund_and_refund ... ok
+test test::test_fund_and_release ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+   Doc-tests dealvault_escrow
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
